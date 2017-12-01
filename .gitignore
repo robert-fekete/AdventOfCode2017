@@ -1,0 +1,4 @@
+Template/*
+*.VC.db
+*/Debug/*
+*/Release/*
