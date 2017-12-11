@@ -19,14 +19,14 @@ int main(int argc, char* argv[])
   cout << solve_first(stringstream("ne,ne,sw,sw")) << endl;  // 0
   cout << solve_first(stringstream("ne,ne,s,s")) << endl;  // 2
   cout << solve_first(stringstream("ne,ne,s,s,nw")) << endl;  // 1
-    cout << solve_second(stringstream("")) << endl;  //
+    cout << solve_second(stringstream("s,s,s,s,n,n,n,n")) << endl;  // 4
 
 	auto f = ifstream("input.txt");
 	if (f.is_open()){
 		cout << solve_first(f) << endl;
 		f.clear();
 		f.seekg(0, ios::beg);
-		// cout << solve_second(f) << endl;
+		cout << solve_second(f) << endl;
 	}
 	else{
 		cout << "File not found" << endl;
@@ -194,17 +194,29 @@ int solve_first(istream& input){
 
   hexvector position(0, 0, 0);
   auto steps = parse(input);
+
   for (auto step : steps)
   {
     position.add(step);
   }
   position.reduce();
-  position.reduce();
-  position.reduce();
   return position.length();
 }
 
 int solve_second(istream& input){
-	return 0;
+
+  hexvector position(0, 0, 0);
+  auto steps = parse(input);
+  int max_dist = 0;
+  for (auto step : steps)
+  {
+    position.add(step);
+    position.reduce();
+    if (max_dist < position.length())
+    {
+      max_dist = position.length();
+    }
+  }
+  return max_dist;
 }
 
