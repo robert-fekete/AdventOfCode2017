@@ -45,35 +45,7 @@ public:
   hexvector(int ne, int n, int nw)
     : ne(ne), n(n), nw(nw)
   {}
-
-  static hexvector create_unit(string& direction)
-  {
-    if (direction == "n")
-    {
-      return hexvector{ 0, 1, 0 };
-    }
-    if (direction == "s")
-    {
-      return hexvector{ 0, -1, 0 };
-    }
-    if (direction == "ne")
-    {
-      return hexvector{ 1, 0, 0 };
-    }
-    if (direction == "sw")
-    {
-      return hexvector{ -1, 0, 0 };
-    }
-    if (direction == "nw")
-    {
-      return hexvector{ 0, 0, 1 };
-    }
-    if (direction == "se")
-    {
-      return hexvector{ 0, 0, -1 };
-    }
-  }
-
+  
   void add(const hexvector& other)
   {
     n += other.n;
@@ -88,84 +60,55 @@ public:
 
   void reduce()
   {
-    if ((ne < 0 && nw < 0) || (nw > 0 && nw > 0))
-    {
-      if (abs(ne) < abs(nw))
-      {
-        nw -= ne;
-        n += ne;
-        ne -= ne;
-      }
-      else
-      {
-        n += nw;
-        ne -= nw;
-        nw -= nw;
-      }
-    }
-    if ((ne < 0 && n > 0) || (ne > 0 && n < 0))
-    {
-      if (abs(n) < abs(ne))
-      {
-        nw += n;
-        ne += n;
-        n -= n;
-      }
-      else
-      {
-        n += ne;
-        nw -= ne;
-        ne -= ne;
-      }
-    }
-    if ((nw < 0 && n > 0) || (nw > 0 && n < 0))
-    {
-      if (abs(n) < abs(nw))
-      {
-        nw += n;
-        ne += n;
-        n -= n;
-      }
-      else
-      {
-        n += nw;
-        ne -= nw;
-        nw -= nw;
-      }
-    }
+    int components[3]{ ne, n, nw };
+    sort(begin(components), end(components));
+    int middle = components[1];
+    ne -= middle;
+    n -= middle;
+    nw -= middle;
   }
 
   void print() const
   {
     cout << "ne: " << ne << " n: " << n << " nw: " << nw << endl;
   }
-private:
+};
 
-  void reduce_in_absulate_value(int offset)
+class hexvector_factory
+{
+  const hexvector n{ 0, -1, 0 };
+  const hexvector s{ 0, 1, 0 };
+  const hexvector nw{ 0, 0, 1 };
+  const hexvector se{ 0, 0, -1 };
+  const hexvector ne{ 1, 0, 0 };
+  const hexvector sw{ -1, 0, 0 };
+
+public:
+  const hexvector& create(string& direction)
   {
-    if (n > 0)
+    if (direction == "n")
     {
-      n -= offset;
+      return n;
     }
-    else
+    if (direction == "s")
     {
-      n += offset;
+      return s;
     }
-    if (ne > 0)
+    if (direction == "ne")
     {
-      ne -= offset;
+      return ne;
     }
-    else
+    if (direction == "sw")
     {
-      ne += offset;
+      return sw;
     }
-    if (nw > 0)
+    if (direction == "nw")
     {
-      nw -= offset;
+      return nw;
     }
-    else
+    if (direction == "se")
     {
-      nw += offset;
+      return se;
     }
   }
 };
@@ -178,12 +121,13 @@ vector<hexvector> parse(istream& input)
 
   string token;
   vector<hexvector> result;
+  hexvector_factory factory;
   while (!line_parser.eof())
   {
     getline(line_parser, token, ',');
     if (token != "")
     {
-      result.push_back(hexvector::create_unit(token));
+      result.push_back(factory.create(token));
     }
   }
 
