@@ -3,3 +3,4 @@ Template/*
 *.VC.opendb
 */Debug/*
 */Release/*
+*.ipch

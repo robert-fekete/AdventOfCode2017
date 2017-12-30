@@ -6,6 +6,8 @@
 #include <sstream>
 #include <vector>
 #include <functional>
+#include <set>
+#include <chrono>
 
 using namespace std;
 
@@ -34,29 +36,41 @@ typedef vector<sequence> sub_grid;
 
 class rule
 {
-  sub_grid from;
+  set<sub_grid> starting_patterns;
   sub_grid to;
 public:
   rule(sub_grid from, sub_grid to)
-    : from(from), to(to)
-  {}
-
-  bool is_match(sub_grid part)
+    : to(to)
   {
-    if (from.size() != part.size())
+	  for (int i = 0; i < 4; i++) 
+		{
+			starting_patterns.insert(from);
+			from = rotate(from);
+		}
+
+		from = flip(from);
+
+		for (int i = 0; i < 4; i++)
+		{
+			starting_patterns.insert(from);
+			from = rotate(from);
+		}
+  }
+
+  bool is_match(sub_grid& part)
+  {
+    if (starting_patterns.begin()->size() != part.size())
     {
       return false;
     }
 
-    if (is_match_rotates(part))
-    {
-      return true;
-    }
-    part = flip(part);
-    if (is_match_rotates(part))
-    {
-      return true;
-    }
+		for (auto from : starting_patterns)
+		{
+			if (is_match_from(from, part))
+			{
+				return true;
+			}
+		}
 
     return false;
   }
@@ -106,21 +120,7 @@ private:
     return new_grid;
   }
 
-  bool is_match_rotates(sub_grid& part)
-  {
-    for (int i = 0; i < 4; i++)
-    {
-      if (is_match_from(part))
-      {
-        return true;
-      }
-      part = rotate(part);
-    }
-
-    return false;
-  }
-
-  bool is_match_from(sub_grid& part)
+  bool is_match_from(sub_grid& from, sub_grid& part)
   {
     for (int i = 0; i < part.size(); i++)
     {
@@ -132,7 +132,7 @@ private:
         }
       }
     }
-
+		
     return true;
   }
 };
@@ -147,7 +147,7 @@ public:
     rules.push_back(rule);
   }
 
-  sub_grid get_enhanced(sub_grid part)
+  sub_grid get_enhanced(sub_grid& part)
   {
     for (auto& rule : rules)
     {
@@ -194,11 +194,11 @@ public:
   int count(function<bool(char)> predicate)
   {
     int count = 0;
-    for (auto part : parts)
+    for (auto& part : parts)
     {
-      for (auto seq : part)
+      for (auto& seq : part)
       {
-        for (auto pixel : seq)
+        for (auto& pixel : seq)
         {
           if (predicate(pixel))
           {
@@ -238,6 +238,7 @@ private:
   {
     auto new_dimension = resolution / devide_by;
     auto result = vector<sub_grid>(new_dimension * new_dimension);
+
     for (int i = 0; i < new_dimension * new_dimension; i++)
     {
       for (int j = 0; j < devide_by; j++)
@@ -299,13 +300,13 @@ public:
     auto parts = image.devide();
 
     auto new_image = grid();
-    for (auto part:parts)
+    for (auto& part:parts)
     {
       auto enhanced_part = rules.get_enhanced(part);
       new_image.add(enhanced_part);
     }
 
-    new_image.print();
+    //new_image.print();
     image = new_image;
   }
 
@@ -370,10 +371,14 @@ int solve_first(istream& input, int iterations){
   initial_grid.add({ {'.', '#', '.'}, {'.', '.', '#'}, {'#', '#', '#'} });
   auto image = art{ rules, initial_grid };
 
-  for (int i = 0; i < iterations; i++)
-  {
-    image.enhance();
-  }
+	auto prev = std::chrono::high_resolution_clock::now();
+	for (int i = 0; i < iterations; i++)
+	{
+		image.enhance();
+		auto now = std::chrono::high_resolution_clock::now();
+		cout << i << " " << std::chrono::duration_cast<std::chrono::milliseconds>(now - prev).count() << endl;
+		prev = now;
+	}
 
   auto on_pixels = image.get_on_pixels();
 	return on_pixels;
