@@ -22,7 +22,7 @@ int main(int argc, char* argv[])
 		cout << solve_first(f, 5) << endl;
 		f.clear();
 		f.seekg(0, ios::beg);
-		cout << solve_first(f, 18) << endl;
+		//cout << solve_first(f, 18) << endl;
 	}
 	else{
 		cout << "File not found" << endl;
@@ -37,10 +37,9 @@ typedef vector<sequence> sub_grid;
 class rule
 {
   set<sub_grid> starting_patterns;
-  sub_grid to;
+	vector<vector<sub_grid>> ending_patterns;
 public:
   rule(sub_grid from, sub_grid to)
-    : to(to)
   {
 	  for (int i = 0; i < 4; i++) 
 		{
@@ -54,6 +53,15 @@ public:
 		{
 			starting_patterns.insert(from);
 			from = rotate(from);
+		}
+
+		if (to.size() == 3)
+		{
+			save_in_single(to);
+		}
+		else
+		{
+			save_in_parts(to);
 		}
   }
 
@@ -75,9 +83,19 @@ public:
     return false;
   }
 
-  sub_grid get_enhanced()
+	vector<vector<sub_grid*>> get_enhanced()
   {
-    return to;
+		vector<vector<sub_grid*>> result(ending_patterns.size());
+		for (int i = 0; i < ending_patterns.size(); i++)
+		{
+			result[i] = vector<sub_grid*>(ending_patterns[i].size());
+			for (int j = 0; j < ending_patterns[i].size(); j++)
+			{
+				result[i][j] = &ending_patterns[i][j];
+			}
+		}
+
+		return result;
   }
 
 private: 
@@ -120,6 +138,39 @@ private:
     return new_grid;
   }
 
+	void save_in_parts(sub_grid& to)
+	{
+		for (int row_offset = 0; row_offset < 2; row_offset++)
+		{
+			ending_patterns.push_back(vector<sub_grid>());
+			for (int col_offset = 0; col_offset < 2; col_offset++)
+			{
+				auto segment = sub_grid();
+				for (int i = 0; i < 2; i++)
+				{
+					segment.push_back(sequence(2));
+				}
+
+				for (int i = 0; i < 2; i++)
+				{
+					for (int j = 0; j < 2; j++)
+					{
+						segment[i][j] = to[row_offset * 2 + i][col_offset * 2 + j];
+					}
+				}
+
+				ending_patterns[row_offset].push_back(segment);
+			}
+		}
+	}
+
+	void save_in_single(sub_grid& to)
+	{
+		auto row = vector<sub_grid>();
+		row.push_back(to);
+		ending_patterns.push_back(row);
+	}
+
   bool is_match_from(sub_grid& from, sub_grid& part)
   {
     for (int i = 0; i < part.size(); i++)
@@ -147,7 +198,7 @@ public:
     rules.push_back(rule);
   }
 
-  sub_grid get_enhanced(sub_grid& part)
+  vector<vector<sub_grid*>> get_enhanced(sub_grid& part)
   {
     for (auto& rule : rules)
     {
@@ -163,125 +214,101 @@ public:
 
 class grid
 {
-  vector<sub_grid> parts;
-  int size = 0;
-  int dimension = 0;
-  int resolution = 0;
+  vector<vector<sub_grid*>> parts;
+  size_t size = 0;
+	size_t current_row_index = 0;
+	size_t current_column_index = 0;
 
 public:
 
-  grid() {}
-  
-  void add(sub_grid part)
-  {
-    parts.push_back(part);
-    size++;
-  }
+  grid(size_t size)
+		:size(size),
+		parts(vector<vector<sub_grid*>>(size))
+	{
+		for (size_t i = 0; i < size; i++)
+		{
+			parts[i] = vector<sub_grid*>(size);
+		}
+	}
 
-  vector<sub_grid> devide()
-  {
-    set_resolution();
-    if (resolution % 2 == 0)
-    {
-      return devide(2);
-    }
-    else
-    {
-      return devide(3);
-    }
-  }
+	void add(vector<vector<sub_grid*>>& sub_parts)
+	{
+		for (int i = 0; i < sub_parts.size(); i++)
+		{
+			for (int j = 0; j < sub_parts[0].size(); j++)
+			{
+				parts[current_row_index + i][current_column_index + j] = sub_parts[i][j];
+			}
+		}
+
+		current_column_index += sub_parts.size();
+		if (current_column_index >= size)
+		{
+			current_column_index = 0;
+			current_row_index += sub_parts.size();
+		}
+	}
+
+	void add(sub_grid* sub_parts)
+	{
+		parts[current_row_index][current_column_index] = sub_parts;
+		
+		current_column_index += 1;
+		if (current_column_index >= size)
+		{
+			current_column_index = 0;
+			current_row_index += 1;
+		}
+	}
+
+	vector<sub_grid*> get_parts()
+	{
+		vector<sub_grid*> result(parts.size() * parts[0].size());
+		for (int i = 0; i < parts.size(); i++)
+		{
+			for (int j = 0; j < parts[0].size(); j++)
+			{
+				result[i * parts.size() + j] = parts[i][j];
+			}
+		}
+
+		return result;
+	}
 
   int count(function<bool(char)> predicate)
   {
     int count = 0;
-    for (auto& part : parts)
+    for (auto& line : parts)
     {
-      for (auto& seq : part)
-      {
-        for (auto& pixel : seq)
-        {
-          if (predicate(pixel))
-          {
-            count++;
-          }
-        }
-      }
+			for (auto part : line)
+			{
+				for (auto& seq : *part)
+				{
+					for (auto& pixel : seq)
+					{
+						if (predicate(pixel))
+						{
+							count++;
+						}
+					}
+				}
+			}
     }
 
     return count;
   }
 
-  void print()
-  {
-    set_dimension();
-    for (int i = 0; i < dimension; i++)
-    {
-      for (int x = 0; x < parts[0].size(); x++)
-      {
-        for (int j = 0; j < dimension; j++)
-        {
-          auto& part = parts[i * dimension + j];
-          for (int y = 0; y < parts[0][0].size(); y++)
-          {
-            cout << part[x][y];
-          }
-        }
-        cout << endl;
-      }
-    }
-    cout << endl;
-  }
-
-private:
-
-  vector<sub_grid> devide(int devide_by)
-  {
-    auto new_dimension = resolution / devide_by;
-    auto result = vector<sub_grid>(new_dimension * new_dimension);
-
-    for (int i = 0; i < new_dimension * new_dimension; i++)
-    {
-      for (int j = 0; j < devide_by; j++)
-      {
-        result[i].push_back(sequence(devide_by));
-      }
-    }
-
-    for (int row = 0; row < resolution; row++)
-    {
-      for (int col = 0; col < resolution; col++)
-      {
-        int from_row = row / parts[0].size();
-        int from_col = col / parts[0].size();
-        auto& from_part = parts[from_row * dimension + from_col];
-
-        int to_row = row / devide_by;
-        int to_col = col / devide_by;
-        auto& to_part = result[to_row * new_dimension + to_col];
-
-        int from_part_row = row % parts[0].size();
-        int from_part_col = col % parts[0].size();
-
-        int to_part_row = row % devide_by;
-        int to_part_col = col % devide_by;
-        
-        to_part[to_part_row][to_part_col] = from_part[from_part_row][from_part_col];
-      }
-    }
-
-    return result;
-  }
-
-  void set_dimension()
-  {
-    dimension = static_cast<int>(floor(sqrt(static_cast<double>(size))));
-  }
-
-  void set_resolution()
-  {
-    set_dimension();
-    resolution = dimension * parts[0].size();
-  }
+	size_t get_next_size()
+	{
+		if (parts[0][0]->size() == 2)
+		{
+			return size;
+		}
+		else
+		{
+			return size * 2;
+		}
+	}
 };
 
 class art
@@ -297,16 +324,15 @@ public:
 
   void enhance()
   {
-    auto parts = image.devide();
+    auto parts = image.get_parts();
 
-    auto new_image = grid();
-    for (auto& part:parts)
+    auto new_image = grid(image.get_next_size());
+    for (auto part : parts)
     {
-      auto enhanced_part = rules.get_enhanced(part);
+      auto enhanced_part = rules.get_enhanced(*part);
       new_image.add(enhanced_part);
     }
 
-    //new_image.print();
     image = new_image;
   }
 
@@ -367,8 +393,9 @@ ruleset parse(istream& input)
 int solve_first(istream& input, int iterations){
 
   auto rules = parse(input);
-  auto initial_grid = grid();
-  initial_grid.add({ {'.', '#', '.'}, {'.', '.', '#'}, {'#', '#', '#'} });
+  auto initial_grid = grid(1);
+	auto starting_grid = sub_grid{ { '.', '#', '.' },{ '.', '.', '#' },{ '#', '#', '#' } };
+  initial_grid.add(&starting_grid);
   auto image = art{ rules, initial_grid };
 
 	auto prev = std::chrono::high_resolution_clock::now();
@@ -376,7 +403,7 @@ int solve_first(istream& input, int iterations){
 	{
 		image.enhance();
 		auto now = std::chrono::high_resolution_clock::now();
-		cout << i << " " << std::chrono::duration_cast<std::chrono::milliseconds>(now - prev).count() << endl;
+		cout << i << " " << std::chrono::duration_cast<std::chrono::milliseconds>(now - prev).count() << ":" << image.get_on_pixels() << endl;
 		prev = now;
 	}
 
