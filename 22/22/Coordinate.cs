@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace AdventOfCode2017._22
+namespace _22
 {
     public class Coordinate
     {

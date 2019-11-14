@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace AdventOfCode2017._22
+namespace _22
 {
     internal class GridMap
     {

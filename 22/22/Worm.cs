@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 
-namespace AdventOfCode2017._22
+namespace _22
 {
     internal class Worm
     {

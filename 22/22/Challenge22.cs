@@ -1,18 +1,28 @@
 ﻿using System;
 using System.IO;
 
-namespace AdventOfCode2017._22
+namespace _22
 {
-    internal class Challenge22
+    internal class Challenge22 : ChallengeBase<long, long, long>
     {
-        private readonly string input;
-
-        public Challenge22(string input)
+        public Challenge22()
         {
-            this.input = input;
+            var input = File.ReadAllText(@".\input.txt");
+            var testInput = @"..#
+                         #.. 
+                         ...";
+            RegisterFirstTestCase(testInput, 7, 5);
+            RegisterFirstTestCase(testInput, 70, 41);
+
+            RegisterFirstRun(input, 10000);
+
+            RegisterSecondTestCase(testInput, 100, 26);
+            RegisterSecondTestCase(testInput, 10000000, 2511944);
+
+            RegisterSecondRun(input, 10000000);
         }
 
-        public long SolveFirst(long numberOfBursts)
+        protected override long SolveFirst(string input, long numberOfBursts)
         {
             var map = GridMap.FromInput(input);
             var worm = Worm.FromInput(input);
@@ -41,7 +51,7 @@ namespace AdventOfCode2017._22
             return numberOfInfestation;
         }
 
-        public long SolveSecond(long numberOfBursts)
+        protected override long SolveSecond(string input, long numberOfBursts)
         {
             var map = GridMap.FromInput(input);
             var worm = Worm.FromInput(input);
@@ -76,52 +86,6 @@ namespace AdventOfCode2017._22
             }
 
             return numberOfInfestation;
-        }
-
-        public static void RunFirstTestCases()
-        {
-            var testInput = @"..#
-                         #.. 
-                         ...";
-            RunTestCase((c, i) => c.SolveFirst(i), testInput, 7, 5);
-
-            RunTestCase((c, i) => c.SolveFirst(i), testInput, 70, 41);
-
-            var input = File.ReadAllText(@".\input.txt");
-            RunCase((c, i) => c.SolveFirst(i), input, 10000);
-        }
-
-        internal static void RunSecondTestCases()
-        {
-            var testInput = @"..#
-                         #.. 
-                         ...";
-            RunTestCase((c, i) => c.SolveSecond(i), testInput, 100, 26);
-
-            RunTestCase((c, i) => c.SolveSecond(i), testInput, 10000000, 2511944);
-
-            var input = File.ReadAllText(@".\input.txt");
-            RunCase((c, i) => c.SolveSecond(i), input, 10000000);
-        }
-
-        private static long RunCase(Func<Challenge22, long, long> action, string input, long numberOfBursts)
-        {
-
-            var challenge = new Challenge22(input);
-
-            var solution = action(challenge, numberOfBursts);
-            Console.WriteLine($"Solution: {solution}");
-
-            return solution;
-        }
-
-        private static void RunTestCase(Func<Challenge22, long, long> action, string input, long numberOfBursts, long expectedResult)
-        {
-            var actual = RunCase(action, input, numberOfBursts);
-            if (actual != expectedResult)
-            {
-                Console.WriteLine($"Failed. Expected: {expectedResult}");
-            }
         }
     }
 }
