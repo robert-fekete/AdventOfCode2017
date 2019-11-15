@@ -22,58 +22,41 @@ namespace _24
 
             RegisterFirstTestCase(testInput, 0, 31);
             RegisterFirstRun(input, 0);
-            RegisterSecondRun(testInput, 0);
+            RegisterSecondTestCase(testInput, 0, 19);
+            RegisterSecondRun(input, 0);
         }
 
         protected override int SolveFirst(string input, int param)
         {
-            var maxVal = 0;
-            var nodes = ParseInput(input);
-            var graph = new Graph(nodes);
-            var dfs = new Dfs(ns =>
-            {
-                var value = ns.Sum(n => n.Value);
-                if (value > maxVal)
-                {
-                    maxVal = value;
-                }
-            });
+            var components = ParseInput(input);
+            var traversal = new Traversal();
 
-            foreach(var node in nodes.Where(n => n.IsStartingNode))
-            {
-                dfs.Run(graph, node);
-            }
+            var value = traversal.GetMaxStrengthSubTreeSum(components);
 
-            return maxVal;
-        }
-
-        private void Process(IEnumerable<Node> nodes)
-        {
-            foreach(var node in nodes)
-            {
-                Console.Write(node + "->");
-            }
-            Console.WriteLine();
+            return value;
         }
 
         protected override int SolveSecond(string input, int param)
         {
-            throw new NotImplementedException();
+            var components = ParseInput(input);
+            var traversal = new Traversal();
+
+            var value = traversal.GetMaxLengthSubTreeSum(components);
+
+            return value;
         }
 
-        private IEnumerable<Node> ParseInput(string input)
+        private IEnumerable<BridgeComponent> ParseInput(string input)
         {
-            var nodes = new List<Node>();
+            var nodes = new List<BridgeComponent>();
             var lines = input.Split(Environment.NewLine).Select(l => l.Trim());
 
-            var i = 0;
             foreach (var line in lines)
             {
                 var parts = line.Split('/');
                 var first = int.Parse(parts[0]);
                 var second = int.Parse(parts[1]);
-                nodes.Add(new Node(new Connector(first), new Connector(second), i));
-                i++;
+                nodes.Add(new BridgeComponent(first, second));
             }
 
             return nodes;
